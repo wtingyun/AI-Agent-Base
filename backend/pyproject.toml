@@ -21,6 +21,19 @@ dependencies = [
 [project.scripts]
 backend = "backend:main"
 
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+asyncio_default_fixture_loop_scope = "function"
+
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+]
