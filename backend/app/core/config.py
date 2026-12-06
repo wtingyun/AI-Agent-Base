@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_env: str = "dev"
-    database_url: str = "sqlite:///./dev.db"
+    database_url: str = "DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/agentdb"
     openai_api_key: str = ""
     log_level: str = "INFO"
 
