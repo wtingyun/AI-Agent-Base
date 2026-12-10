@@ -1,4 +1,3 @@
-
 from sqlmodel import Field
 
 from app.models.base import TimestampMixin

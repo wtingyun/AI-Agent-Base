@@ -7,6 +7,7 @@ from app.core.db import engine
 
 router = APIRouter(tags=["health"])
 
+
 @router.get("/health")
 def health():
     db_ok = "ok"

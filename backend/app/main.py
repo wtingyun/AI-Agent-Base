@@ -21,6 +21,7 @@ app.include_router(health_router)
 
 init_db()
 
+
 @app.get("/")
 def root():
     return {"service": "ai-agent-base", "env": settings.app_env}

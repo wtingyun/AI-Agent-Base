@@ -8,11 +8,14 @@ class BaseState(TypedDict, total=False):
     answer: str
     stage: Literal["start", "done"]
 
+
 def node_start(state: BaseState) -> dict:
     return {"stage": "start", "answer": f"echo: {state.get('query', '')}"}
 
+
 def node_finish(state: BaseState) -> dict:
     return {"stage": "done"}
+
 
 def build_base_graph():
     g = StateGraph(BaseState)
