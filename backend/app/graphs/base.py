@@ -1,5 +1,7 @@
 from typing import Literal, TypedDict
+
 from langgraph.graph import END, START, StateGraph
+
 
 class BaseState(TypedDict, total=False):
     query: str

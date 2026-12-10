@@ -21,10 +21,10 @@ dependencies = [
 ]
 
 [project.scripts]
-backend = "backend:main"
+ai-agent = "app.main:app"
 
-[tool.pytest.ini_options]
-pythonpath = ["."]
+[tool.fastapi]
+entrypoint = "app.main:app"
 
 asyncio_default_fixture_loop_scope = "function"
 
@@ -47,3 +47,17 @@ module-root = ""
 [[tool.uv.index]]
 url = "https://mirrors.aliyun.com/pypi/simple/"
 default = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+
