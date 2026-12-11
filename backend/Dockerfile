@@ -20,8 +20,7 @@ ENV UV_COMPILE_BYTECODE=1 \
 COPY pyproject.toml uv.lock ./
 
 # 构建期就把依赖装好（--mount 必须带 id，否则 Railway 构建引擎报错）
-RUN --mount=type=cache,target=/root/.cache/uv,id=cacheKey-uv-cache \
-    uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --no-install-project
 
 # 再拷源码
 COPY . .
