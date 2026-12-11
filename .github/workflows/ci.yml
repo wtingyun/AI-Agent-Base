@@ -23,7 +23,7 @@ jobs:
       - name: Test
         run: uv run pytest
         env: 
-          DATABASE_URL: “sqlite:///./dev.db”
+          DATABASE_URL: "sqlite:///./dev.db"
 
   frontend:
     runs-on: ubuntu-latest
