@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
 from app.core.config import settings
-from app.core.db import init_db
+from app.core.db import init_db, init_indexes
 
 app = FastAPI(title="AI Agent Base", version="0.1.0")
 
@@ -25,6 +25,7 @@ app.add_middleware(
 app.include_router(health_router)
 
 init_db()
+init_indexes()
 
 
 @app.get("/")
