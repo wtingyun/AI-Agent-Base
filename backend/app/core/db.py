@@ -10,11 +10,11 @@ INDEX_SQL = [
     "CREATE UNIQUE INDEX IF NOT EXISTS chunk_doc_seq_uniq ON chunk (document_id, seq);",
 ]
 
+# 官方更推荐使用 engine.begin() 来替代 connect() + commit() 的组合38。
 def init_indexes() -> None:
-    with engine.connect() as conn:
+    with engine.begin() as conn:
         for sql in INDEX_SQL:
             conn.execute(text(sql))
-        conn.commit()
 
 def init_db() -> None:
     from app import models  # noqa: F401  确保表被注册
