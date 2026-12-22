@@ -18,3 +18,4 @@ class Document(TimestampMixin, table=True):
     token_count: int = 0
     strategy: str = "parent_child" # strategy 记录采用的切分策略
     process_log: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    stored_path: str = Field(default="")   # 相对 upload_dir 的路径，便于换机器迁移
