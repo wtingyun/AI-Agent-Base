@@ -3,14 +3,27 @@ from pathlib import Path
 from typing import List
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile
+from sqlmodel import Session
 
 from app.core.config import settings
+from app.core.db import engine
+from app.models.document import Document
 from app.services.ingest.repository import create_document, find_by_hash
 from app.services.ingest.pipeline import process_document
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 # UPLOAD_DIR = Path(settings.upload_dir) # 从配置中取得上传目录，并转成 Path 对象。
 # UPLOAD_DIR.mkdir(parents=True, exist_ok=True) # 如果目录不存在，就创建它；parents=True 表示父目录也一起创建，exist_ok=True 表示目录已存在时不报错。
+
+
+def get_doc_or_404(document_id: int) -> Document:
+    with Session(engine) as session:
+        doc = session.get(Document, document_id)
+
+    if doc is None:
+        raise HTTPException(status_code=404, detail="文档不存在")
+    return doc
+
 
 @router.post("/upload")
 async def upload_documents(
@@ -46,3 +59,19 @@ async def upload_documents(
         results.append({"filename": f.filename, "document_id": doc.id,
                         "status": "pending", "dedup": False})
     return {"items": results}
+
+@router.get("/{document_id}")
+def get_document(document_id: int):
+    doc = get_doc_or_404(document_id)
+    return {
+        "id": doc.id, "filename": doc.filename, "status": doc.status,
+        "version": doc.version, "chunk_count": doc.chunk_count,
+        "token_count": doc.token_count, "error": doc.error,
+        "process_log": doc.process_log,
+    }
+
+@router.post("/{document_id}/reprocess")
+def reprocess(document_id: int, background: BackgroundTasks):
+    doc = get_doc_or_404(document_id)
+    background.add_task(process_document, doc.id)
+    return {"id": doc.id, "status": "pending"}
