@@ -44,7 +44,7 @@ app.add_middleware(
 app.include_router(health_router)
 
 # init_db()
-init_indexes()
+# init_indexes()
 
 
 @app.get("/")
