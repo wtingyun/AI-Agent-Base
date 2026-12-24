@@ -17,6 +17,5 @@ def health():
         return {"status": "ok", "db": "ok", "env": settings.app_env}
     except Exception:
         return JSONResponse(
-            status_code=503,
-            content={"status": "unhealthy", "db": "error", "env": settings.app_env}
+            status_code=503, content={"status": "unhealthy", "db": "error", "env": settings.app_env}
         )

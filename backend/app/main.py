@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.db import init_db, init_indexes
 from app.core.fs import check_writable, ensure_dirs
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     created = ensure_dirs()
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI):
     init_db()
     init_indexes()
     yield
+
 
 app = FastAPI(title="AI Agent Base", version="0.1.0", lifespan=lifespan)
 
@@ -42,6 +44,7 @@ app.add_middleware(
 )
 
 app.include_router(health_router)
+
 
 @app.get("/")
 def root():
