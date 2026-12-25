@@ -6,6 +6,9 @@ from app.core.config import settings
 # 创建数据库引擎，使用配置文件中的数据库连接地址
 engine = create_engine(settings.database_url, echo=False)
 
+with engine.begin() as conn:
+    conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+
 INDEX_SQL = [
     "CREATE INDEX IF NOT EXISTS chunk_embedding_hnsw ON chunk USING hnsw (embedding vector_cosine_ops);",
     "CREATE UNIQUE INDEX IF NOT EXISTS chunk_doc_seq_uniq ON chunk (document_id, seq);",
