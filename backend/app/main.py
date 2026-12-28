@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.document import router as document_router
 from app.api.health import router as health_router
 from app.core.config import settings
 from app.core.db import init_db, init_indexes
@@ -30,6 +31,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="AI Agent Base", version="0.1.0", lifespan=lifespan)
 
+app.include_router(health_router)
+app.include_router(document_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -42,8 +46,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-app.include_router(health_router)
 
 
 @app.get("/")

@@ -2,13 +2,17 @@ import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile
-from sqlmodel import Session
 
 from app.core.config import settings
-from app.core.db import engine
 from app.models.document import Document
 from app.services.ingest.pipeline import process_document
-from app.services.ingest.repository import create_document, find_by_hash
+from app.services.ingest.repository import (
+    create_document,
+    find_by_hash,
+)
+from app.services.ingest.repository import (
+    get_document as find_document_by_id,
+)
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 # UPLOAD_DIR = Path(settings.upload_dir) # 从配置中取得上传目录，并转成 Path 对象。
@@ -16,9 +20,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 def get_doc_or_404(document_id: int) -> Document:
-    with Session(engine) as session:
-        doc = session.get(Document, document_id)
-
+    doc = find_document_by_id(document_id)
     if doc is None:
         raise HTTPException(status_code=404, detail="文档不存在")
     return doc
@@ -55,7 +57,7 @@ async def upload_documents(
         path.parent.mkdir(parents=True, exist_ok=True)  # 兜底，正常已由 lifespan 建好
         path.write_bytes(raw)
 
-        doc = create_document(
+        doc, created = create_document(
             file_hash=file_hash,
             filename=f.filename,
             mime=f.content_type or "application/octet-stream",
@@ -63,6 +65,17 @@ async def upload_documents(
             strategy=strategy,
             stored_path=str(path.relative_to(settings.upload_dir)),
         )
+        if not created:
+            results.append(
+                {
+                    "filename": f.filename,
+                    "document_id": doc.id,
+                    "status": doc.status,
+                    "dedup": True,
+                }
+            )
+            continue
+
         # doc.stored_path = rel_key
         background.add_task(process_document, doc.id)
         results.append(
