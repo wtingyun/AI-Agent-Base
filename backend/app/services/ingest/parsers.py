@@ -6,7 +6,6 @@ from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
-
 # ---------- 工具函数 ----------
 
 class _TextExtractor(HTMLParser):

@@ -3,6 +3,7 @@
 import re
 from collections import Counter
 
+
 def normalize(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\u00a0", " ")
     text = re.sub(r"[ \t]+", " ", text)
