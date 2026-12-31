@@ -1,14 +1,40 @@
 # Document/Chunk 的数据库操作
+import hashlib
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from app.core.config import settings
 from app.core.db import engine
+from app.models.chunk import Chunk
 from app.models.document import Document
 
+# ---------- 工具 ----------
+
+def sha256_text(text: str) -> str:
+    """对文本内容做 sha256, 用于 chunk 级去重与变更检测。
+
+    先做轻量归一化（折叠空白），避免仅仅因为换行/空格差异
+    就把同一段文字判定为“新内容”。
+    """
+    normalized = " ".join(text.split())
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+def path_for(doc: Document) -> Path:
+    """按 file_hash 前缀定位落盘文件，避免依赖文件名（文件名可能被改）。"""
+    upload_dir = Path(settings.upload_dir)
+    matches = list(upload_dir.glob(f"{doc.file_hash[:16]}_*"))
+    if not matches:
+        raise FileNotFoundError(f"找不到文档文件: document_id={doc.id}")
+    return matches[0]
 
 def find_by_hash(file_hash: str) -> Document | None:
     with Session(engine) as session:
-        return session.exec(select(Document).where(Document.file_hash == file_hash)).first()
+        return session.query(Document).filter(Document.file_hash == file_hash).first()
 
 
 def get_document(document_id: int) -> Document | None:
@@ -24,19 +50,27 @@ def create_document(
     filename: str,
     mime: str,
     size_bytes: int,
-    strategy: str,
+    strategy: str = "parent_child",
     stored_path: str,
 ) -> tuple[Document, bool]:
-    doc = Document(
-        file_hash=file_hash,
-        filename=filename,
-        mime=mime,
-        size_bytes=size_bytes,
-        strategy=strategy,
-        stored_path=stored_path,
-    )
-
     with Session(engine) as session:
+        latest = session.exec(
+            select(Document)
+            .where(Document.filename == filename)
+            .order_by(Document.version.desc())
+            .limit(1)
+        ).first()
+        version = latest.version + 1 if latest else 1
+        doc = Document(
+            file_hash=file_hash,
+            filename=filename,
+            mime=mime,
+            size_bytes=size_bytes,
+            version=version,
+            status="pending",
+            strategy=strategy,
+            stored_path=stored_path,
+        )
         try:
             session.add(doc)
             session.commit()
@@ -48,3 +82,68 @@ def create_document(
             if existing is None:
                 raise
             return existing, False
+
+def mark_superseded(filename: str, current_version: int) -> int:
+    """把同名文档中版本号低于 current_version 的记录标记为 superseded。"""
+    with Session(engine) as session:
+        rows = (
+            session.query(Document)
+            .filter(Document.filename == filename, Document.version < current_version)
+            .all()
+        )
+        for r in rows:
+            r.status = "superseded"
+            r.updated_at = datetime.now(UTC)
+            session.add(r)
+        session.commit()
+        return len(rows)
+
+def save_chunks(document_id: int, drafts: list[Any], embeddings: list[list[float]],
+                token_counts: list[int]) -> int:
+    rows = [
+        {
+            "document_id": document_id, "seq": d.seq, "text": d.text,
+            "text_hash": sha256_text(d.text), "token_count": tc,
+            "parent_seq": d.parent_seq, "meta": d.meta or {},
+            "embedding": emb,
+        }
+        for d, emb, tc in zip(drafts, embeddings, token_counts, strict=False)
+    ]
+    if not rows:
+        return 0
+    with Session(engine) as session:
+        session.execute(
+            text("""
+            INSERT INTO chunk (document_id, seq, text, text_hash, token_count,
+                               parent_seq, meta, embedding, created_at, updated_at)
+            VALUES (:document_id, :seq, :text, :text_hash, :token_count,
+                    :parent_seq, :meta, :embedding, NOW(), NOW())
+            ON CONFLICT (document_id, seq) DO UPDATE
+            SET text = EXCLUDED.text, embedding = EXCLUDED.embedding,
+                token_count = EXCLUDED.token_count, updated_at = NOW()
+            """),
+            rows,
+        )
+        session.commit()
+    return len(rows)
+
+def update_status(document_id: int, status: str, error: str | None = None, **fields) -> None:
+    with Session(engine) as session:
+        doc = session.get(Document, document_id)
+        if not doc:
+            return
+        doc.status = status
+        if error:
+            doc.error = error[:500]
+        for k, v in fields.items():
+            setattr(doc, k, v)
+        doc.updated_at = datetime.now(UTC)
+        session.add(doc)
+        session.commit()
+
+def delete_chunks_of(document_id: int) -> int:
+    """重跑管道前清掉旧 chunk，避免残留脏数据。"""
+    with Session(engine) as session:
+        result = session.query(Chunk).filter(Chunk.document_id == document_id).delete()
+        session.commit()
+        return result
