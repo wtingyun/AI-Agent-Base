@@ -25,12 +25,11 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 def path_for(doc: Document) -> Path:
-    """按 file_hash 前缀定位落盘文件，避免依赖文件名（文件名可能被改）。"""
-    upload_dir = Path(settings.upload_dir)
-    matches = list(upload_dir.glob(f"{doc.file_hash[:16]}_*"))
-    if not matches:
+    """Resolve the uploaded file from its path relative to the upload directory."""
+    path = Path(settings.upload_dir) / doc.stored_path
+    if not path.is_file():
         raise FileNotFoundError(f"找不到文档文件: document_id={doc.id}")
-    return matches[0]
+    return path
 
 def find_by_hash(file_hash: str) -> Document | None:
     with Session(engine) as session:
