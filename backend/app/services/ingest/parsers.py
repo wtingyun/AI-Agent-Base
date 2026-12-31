@@ -92,12 +92,7 @@ class MarkdownParser(BaseParser):
     mime = "text/markdown"
 
     def parse(self, path: Path) -> str:
-        import markdown
-
-        raw = path.read_text(encoding="utf-8")
-        # 开 tables 扩展，让 Markdown 表格也能被正确渲染后再转文本
-        html = markdown.markdown(raw, extensions=["tables", "fenced_code"])
-        return strip_tags(html)
+        return path.read_text(encoding="utf-8")
 
 
 class DocxParser(BaseParser):

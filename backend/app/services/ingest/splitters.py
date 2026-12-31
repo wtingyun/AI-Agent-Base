@@ -65,30 +65,33 @@ def split_fixed(text: str, chunk_size: int = 800, overlap: int = 120) -> list[Ch
 def split_semantic(text: str, min_section: int = 200, max_section: int = 1200) -> list[ChunkDraft]:
     """策略二：按 Markdown 标题 / 空行切段落，过小段落向后合并，过大段落再滑窗。
 
-    依赖原始 Markdown 的 `#` 标记，所以 MarkdownParser 要返回原文（不要 strip_tags）。
+    Markdown 标题是硬边界；标题内较短的段落可以合并，但不会跨标题合并。
     """
-    sections = [s.strip() for s in re.split(r"\n(?=#{1,3} )|\n\n+", text) if s.strip()]
-
-    merged: list[str] = []
-    buf = ""
-    for sec in sections:
-        buf = f"{buf}\n\n{sec}".strip() if buf else sec
-        if len(buf) >= min_section:
-            merged.append(buf)
-            buf = ""
-    if buf:
-        merged.append(buf)
-
     drafts: list[ChunkDraft] = []
     seq = 0
-    for sec in merged:
-        if len(sec) <= max_section:
-            drafts.append(ChunkDraft(seq=seq, text=sec, meta={"strategy": "semantic"}))
-            seq += 1
-        else:
-            for piece in _char_windows(sec, max_section, overlap=150):
-                drafts.append(ChunkDraft(seq=seq, text=piece, meta={"strategy": "semantic", "split_long": True}))
+    heading_sections = re.split(r"(?m)(?=^#{1,3} +)", text)
+    for heading_section in heading_sections:
+        paragraphs = [part.strip() for part in re.split(r"\n\s*\n", heading_section) if part.strip()]
+        merged: list[str] = []
+        buf = ""
+        for paragraph in paragraphs:
+            buf = f"{buf}\n\n{paragraph}".strip() if buf else paragraph
+            if len(buf) >= min_section:
+                merged.append(buf)
+                buf = ""
+        if buf:
+            merged.append(buf)
+
+        for sec in merged:
+            if len(sec) <= max_section:
+                drafts.append(ChunkDraft(seq=seq, text=sec, meta={"strategy": "semantic"}))
                 seq += 1
+            else:
+                for piece in _char_windows(sec, max_section, overlap=150):
+                    drafts.append(
+                        ChunkDraft(seq=seq, text=piece, meta={"strategy": "semantic", "split_long": True})
+                    )
+                    seq += 1
     return drafts
 
 
