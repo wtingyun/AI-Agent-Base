@@ -134,6 +134,20 @@ class PdfParser(BaseParser):
 
 PARSERS = {p.mime: p for p in (MarkdownParser, DocxParser, PdfParser)}
 
+EXTENSION_MIMES = {
+    ".md": MarkdownParser.mime,
+    ".markdown": MarkdownParser.mime,
+    ".docx": DocxParser.mime,
+    ".pdf": PdfParser.mime,
+}
+
+
+def resolve_upload_mime(filename: str | None, content_type: str | None) -> str:
+    if content_type and content_type != "application/octet-stream":
+        return content_type
+    extension_mime = EXTENSION_MIMES.get(Path(filename or "").suffix.lower())
+    return extension_mime or content_type or "application/octet-stream"
+
 
 def get_parser(mime: str) -> BaseParser:
     cls = PARSERS.get(mime)

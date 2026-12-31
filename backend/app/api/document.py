@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, Uplo
 
 from app.core.config import settings
 from app.models.document import Document
+from app.services.ingest.parsers import resolve_upload_mime
 from app.services.ingest.pipeline import process_document
 from app.services.ingest.repository import (
     create_document,
@@ -60,7 +61,7 @@ async def upload_documents(
         doc, created = create_document(
             file_hash=file_hash,
             filename=f.filename,
-            mime=f.content_type or "application/octet-stream",
+            mime=resolve_upload_mime(f.filename, f.content_type),
             size_bytes=len(raw),
             strategy=strategy,
             stored_path=str(path.relative_to(settings.upload_dir)),
