@@ -11,7 +11,6 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.db import engine
-from app.models.chunk import Chunk
 from app.models.document import Document
 
 # ---------- 工具 ----------
@@ -109,21 +108,21 @@ def save_chunks(document_id: int, drafts: list[Any], embeddings: list[list[float
         }
         for d, emb, tc in zip(drafts, embeddings, token_counts, strict=False)
     ]
-    if not rows:
-        return 0
     with Session(engine) as session:
-        session.execute(
-            text("""
-            INSERT INTO chunk (document_id, seq, text, text_hash, token_count,
-                               parent_seq, meta, embedding, created_at, updated_at)
-            VALUES (:document_id, :seq, :text, :text_hash, :token_count,
-                    :parent_seq, :meta, :embedding, NOW(), NOW())
-            ON CONFLICT (document_id, seq) DO UPDATE
-            SET text = EXCLUDED.text, embedding = EXCLUDED.embedding,
-                token_count = EXCLUDED.token_count, updated_at = NOW()
-            """),
-            rows,
-        )
+        delete_chunks_of(document_id, session=session)
+        if rows:
+            session.execute(
+                text("""
+                INSERT INTO chunk (document_id, seq, text, text_hash, token_count,
+                                   parent_seq, meta, embedding, created_at, updated_at)
+                VALUES (:document_id, :seq, :text, :text_hash, :token_count,
+                        :parent_seq, :meta, :embedding, NOW(), NOW())
+                ON CONFLICT (document_id, seq) DO UPDATE
+                SET text = EXCLUDED.text, embedding = EXCLUDED.embedding,
+                    token_count = EXCLUDED.token_count, updated_at = NOW()
+                """),
+                rows,
+            )
         session.commit()
     return len(rows)
 
@@ -141,9 +140,16 @@ def update_status(document_id: int, status: str, error: str | None = None, **fie
         session.add(doc)
         session.commit()
 
-def delete_chunks_of(document_id: int) -> int:
-    """重跑管道前清掉旧 chunk，避免残留脏数据。"""
-    with Session(engine) as session:
-        result = session.query(Chunk).filter(Chunk.document_id == document_id).delete()
-        session.commit()
-        return result
+def delete_chunks_of(document_id: int, *, session: Session | None = None) -> int:
+    """Delete a document's chunks, reusing a caller transaction when supplied."""
+    if session is None:
+        with Session(engine) as own_session:
+            deleted = delete_chunks_of(document_id, session=own_session)
+            own_session.commit()
+            return deleted
+
+    result = session.execute(
+        text("DELETE FROM chunk WHERE document_id = :document_id"),
+        {"document_id": document_id},
+    )
+    return result.rowcount or 0
