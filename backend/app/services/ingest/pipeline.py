@@ -22,8 +22,10 @@ def process_document(document_id: int) -> None:
     if not doc:
         return
     log = dict(doc.process_log)
+    current_stage = "parsing"
     try:
         # 1) 解析
+        current_stage = "parsing"
         update_status(document_id, "parsing")
         t0 = time.perf_counter()
         parser = get_parser(doc.mime)
@@ -33,6 +35,7 @@ def process_document(document_id: int) -> None:
         log["raw_chars"] = len(raw_text)
 
         # 2) 切块
+        current_stage = "chunking"
         update_status(document_id, "chunking")
         t0 = time.perf_counter()
         drafts = split_by_strategy(text, doc.strategy)
@@ -41,6 +44,7 @@ def process_document(document_id: int) -> None:
         log["chunk_count"] = len(drafts)
 
         # 3) 向量化 + 入库
+        current_stage = "embedding"
         update_status(document_id, "embedding")
         t0 = time.perf_counter()
         embeddings = embed_batch([d.text for d in drafts])
@@ -53,6 +57,6 @@ def process_document(document_id: int) -> None:
         update_status(document_id, "ready",
                       chunk_count=saved, token_count=sum(tokens), process_log=log)
     except Exception as exc:
-        log["failed_at"] = doc.status
+        log["failed_at"] = current_stage
         log["traceback"] = traceback.format_exc()[-1000:]
         update_status(document_id, "failed", error=str(exc), process_log=log)
