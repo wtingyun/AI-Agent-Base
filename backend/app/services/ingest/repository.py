@@ -1,5 +1,6 @@
 # Document/Chunk 的数据库操作
 import hashlib
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -103,7 +104,7 @@ def save_chunks(document_id: int, drafts: list[Any], embeddings: list[list[float
         {
             "document_id": document_id, "seq": d.seq, "text": d.text,
             "text_hash": sha256_text(d.text), "token_count": tc,
-            "parent_seq": d.parent_seq, "meta": d.meta or {},
+            "parent_seq": d.parent_seq, "meta": json.dumps(d.meta or {}),
             "embedding": emb,
         }
         for d, emb, tc in zip(drafts, embeddings, token_counts, strict=False)
