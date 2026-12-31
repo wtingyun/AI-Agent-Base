@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.document import router as document_router
 from app.api.health import router as health_router
+from app.api.search import router as search_router
 from app.core.config import settings
 from app.core.db import init_db, init_indexes
 from app.core.fs import check_writable, ensure_dirs
@@ -65,6 +66,7 @@ async def swagger_ui_redirect():
 
 app.include_router(health_router)
 app.include_router(document_router)
+app.include_router(search_router)
 
 app.add_middleware(
     CORSMiddleware,
