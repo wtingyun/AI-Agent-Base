@@ -53,7 +53,7 @@ def _char_windows(text: str, size: int, overlap: int) -> list[str]:
 
 # ---------- 三种策略 ----------
 
-def split_fixed(text: str, chunk_size: int = 800, overlap: int = 120) -> list[ChunkDraft]:
+def split_fixed(text: str, chunk_size: int = 500, overlap: int = 50) -> list[ChunkDraft]:
     """策略一：固定长度 + 重叠。基线，简单但可能切断语义。"""
     pieces = _char_windows(text, chunk_size, overlap)
     return [

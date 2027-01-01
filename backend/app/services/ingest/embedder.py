@@ -40,7 +40,7 @@ class OpenAIEmbedder:
                     retry=tenacity.retry_if_exception_type(Exception))
     def embed(self, texts: list[str]) -> list[list[float]]:
         resp = self._client.embed_documents(texts)
-        return [d.embedding for d in resp.data]
+        return resp
 
 def embed_batch(texts: list[str], batch_size: int = 64, provider: EmbeddingProvider | None = None) -> list[list[float]]:
     provider = provider or OpenAIEmbedder()
