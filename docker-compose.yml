@@ -20,6 +20,8 @@ services:
       LOG_LEVEL: INFO
     ports:
       - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads          # ← 宿主 ./uploads 映射进容器
     depends_on:
       db:
         condition: service_healthy

@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlmodel import Session
 
@@ -10,10 +11,11 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health")
 def health():
-    db_ok = "ok"
     try:
         with Session(engine) as session:
             session.execute(text("SELECT 1"))
+        return {"status": "ok", "db": "ok", "env": settings.app_env}
     except Exception:
-        db_ok = "error"
-    return {"status": "ok", "db": db_ok, "env": settings.app_env}
+        return JSONResponse(
+            status_code=503, content={"status": "unhealthy", "db": "error", "env": settings.app_env}
+        )
